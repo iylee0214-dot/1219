@@ -226,6 +226,13 @@
       border-bottom: none;
     }
 
+    /* 이번 주 표에서 오늘 줄 */
+    .summary-table tr.today-row th,
+    .summary-table tr.today-row td {
+      color: #1b5e20;
+      font-weight: bold;
+    }
+
     .month-total {
       margin: 0;
       font-size: 24px;
@@ -315,15 +322,15 @@
       <h2>이번 주</h2>
       <table class="summary-table">
         <tbody>
-          <tr><th>월요일</th><td>–</td></tr>
-          <tr><th>화요일</th><td>–</td></tr>
-          <tr><th>수요일</th><td>–</td></tr>
-          <tr><th>목요일</th><td>–</td></tr>
-          <tr><th>금요일</th><td>–</td></tr>
-          <tr><th>토요일</th><td>–</td></tr>
-          <tr><th>일요일</th><td>–</td></tr>
-          <tr class="total-row"><th>주 합계</th><td>–</td></tr>
-          <tr class="total-row"><th>하루 평균</th><td>–</td></tr>
+          <tr id="week-row-0"><th>월요일</th><td id="week-day-0">–</td></tr>
+          <tr id="week-row-1"><th>화요일</th><td id="week-day-1">–</td></tr>
+          <tr id="week-row-2"><th>수요일</th><td id="week-day-2">–</td></tr>
+          <tr id="week-row-3"><th>목요일</th><td id="week-day-3">–</td></tr>
+          <tr id="week-row-4"><th>금요일</th><td id="week-day-4">–</td></tr>
+          <tr id="week-row-5"><th>토요일</th><td id="week-day-5">–</td></tr>
+          <tr id="week-row-6"><th>일요일</th><td id="week-day-6">–</td></tr>
+          <tr class="total-row"><th>주 합계</th><td id="week-total">–</td></tr>
+          <tr class="total-row"><th>하루 평균</th><td id="week-average">–</td></tr>
         </tbody>
       </table>
     </section>
@@ -331,7 +338,7 @@
     <!-- 7. 이번 달 합계 -->
     <section>
       <h2>이번 달 합계</h2>
-      <p class="month-total">–</p>
+      <p class="month-total" id="month-total">–</p>
     </section>
 
     <!-- 8. 최근 기록 (7일) -->
@@ -445,8 +452,54 @@
 
     // ---------- 화면 그리기 ----------
 
+    // 걸음 수가 있으면 "12,345보", 없으면 "–"
+    function stepsText(steps) {
+      return steps === null ? "–" : formatSteps(steps);
+    }
+
+    // 이번 주(월~일) 하루씩, 주 합계, 하루 평균, 이번 달 합계
+    function renderSummary(data) {
+      const [y, m, d] = todayKey.split("-").map(Number);
+      const today = new Date(y, m - 1, d);
+      // 월요일=0 … 일요일=6
+      const todayIndex = (today.getDay() + 6) % 7;
+
+      let weekTotal = 0;
+      let weekCount = 0;
+      for (let i = 0; i < 7; i++) {
+        const key = toKey(new Date(y, m - 1, d - todayIndex + i));
+        const steps = getRecord(data, key).steps;
+        document.getElementById("week-day-" + i).textContent = stepsText(steps);
+        document.getElementById("week-row-" + i).classList.toggle("today-row", i === todayIndex);
+        if (steps !== null) {
+          weekTotal += steps;
+          weekCount += 1;
+        }
+      }
+      document.getElementById("week-total").textContent =
+        weekCount === 0 ? "–" : formatSteps(weekTotal);
+      document.getElementById("week-average").textContent =
+        weekCount === 0 ? "–" : formatSteps(Math.round(weekTotal / weekCount));
+
+      // 이번 달 1일부터 오늘까지
+      let monthTotal = 0;
+      let monthCount = 0;
+      for (let day = 1; day <= d; day++) {
+        const steps = getRecord(data, toKey(new Date(y, m - 1, day))).steps;
+        if (steps !== null) {
+          monthTotal += steps;
+          monthCount += 1;
+        }
+      }
+      document.getElementById("month-total").textContent =
+        monthCount === 0 ? "–" : formatSteps(monthTotal);
+    }
+
     function render() {
-      const record = getRecord(loadData(), selectedKey);
+      const data = loadData();
+      const record = getRecord(data, selectedKey);
+
+      renderSummary(data);
 
       document.getElementById("selected-date").textContent = formatKey(selectedKey);
 
