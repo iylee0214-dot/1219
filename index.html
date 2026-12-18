@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>나의 걷기 수첩</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      word-break: keep-all;
+      padding: 16px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 8px 0 16px;
+      font-size: 28px;
+      text-align: center;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 22px;
+    }
+
+    section {
+      margin-bottom: 24px;
+    }
+
+    /* 날짜 */
+    .date-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    button {
+      min-height: 56px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 20px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .date-buttons button {
+      flex: 1;
+      border: 2px solid #1b5e20;
+      background: #ffffff;
+      color: #1b5e20;
+    }
+
+    .date-buttons button.selected {
+      background: #1b5e20;
+      color: #ffffff;
+    }
+
+    .selected-date {
+      margin: 12px 0 0;
+      font-size: 26px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    /* 포인트 적립 체크 */
+    .check-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      min-height: 60px;
+      margin-bottom: 10px;
+      padding: 8px 16px;
+      border: 2px solid #9e9e9e;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #1a1a1a;
+      font-size: 20px;
+      font-weight: normal;
+      text-align: left;
+    }
+
+    .check-row[aria-pressed="true"] {
+      border-color: #1b5e20;
+      background: #e8f5e9;
+      font-weight: bold;
+    }
+
+    .check-box {
+      flex: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: 3px solid #1b5e20;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #ffffff;
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .check-row[aria-pressed="true"] .check-box {
+      background: #1b5e20;
+    }
+
+    .check-row[aria-pressed="true"] .check-box::after {
+      content: "✓";
+    }
+
+    .done-message {
+      margin: 4px 0 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: #1b5e20;
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    /* 걸음 수 입력 */
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    .steps-input {
+      display: block;
+      width: 100%;
+      min-height: 56px;
+      padding: 8px 14px;
+      border: 2px solid #616161;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 24px;
+    }
+
+    .save-button {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      border: none;
+      background: #1b5e20;
+      color: #ffffff;
+      font-size: 22px;
+    }
+
+    /* 요약 표 */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .summary-table th,
+    .summary-table td {
+      padding: 8px 4px;
+      border-bottom: 1px solid #e0e0e0;
+      text-align: left;
+    }
+
+    .summary-table td {
+      text-align: right;
+    }
+
+    .total-row th,
+    .total-row td {
+      font-weight: bold;
+      border-bottom: none;
+    }
+
+    .month-total {
+      margin: 0;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    /* 최근 기록 */
+    .empty-message {
+      margin: 0;
+      padding: 16px;
+      border: 2px dashed #9e9e9e;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    /* 안내 문구 (화면 아래에 크게) */
+    .message {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 16px;
+      max-width: 456px;
+      margin: 0 auto;
+      padding: 16px;
+      border-radius: 12px;
+      background: #1a1a1a;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      word-break: keep-all;
+      cursor: pointer;
+    }
+
+    footer {
+      margin: 32px 0 16px;
+      color: #424242;
+      font-size: 18px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- 1. 제목 -->
+    <h1>나의 걷기 수첩</h1>
+
+    <!-- 2. 날짜 고르기 -->
+    <section aria-label="날짜 고르기">
+      <div class="date-buttons">
+        <button type="button" class="selected">오늘</button>
+        <button type="button">어제</button>
+      </div>
+      <p class="selected-date" id="selected-date">오늘 날짜</p>
+    </section>
+
+    <!-- 3. 포인트 적립 체크 -->
+    <section>
+      <h2>포인트 적립 체크</h2>
+      <ul class="check-list">
+        <li><button type="button" class="check-row" data-app="kakao" aria-pressed="false"><span class="check-box"></span>카카오뱅크</button></li>
+        <li><button type="button" class="check-row" data-app="kb" aria-pressed="false"><span class="check-box"></span>KB스타뱅킹</button></li>
+        <li><button type="button" class="check-row" data-app="walkstep" aria-pressed="false"><span class="check-box"></span>다음 워크스텝</button></li>
+      </ul>
+      <p class="done-message" id="done-message" hidden>오늘 적립 완료</p>
+    </section>
+
+    <!-- 4~5. 걸음 수 입력과 저장 -->
+    <section>
+      <label for="steps">걸음 수</label>
+      <input id="steps" class="steps-input" type="text" inputmode="numeric" placeholder="예: 8000">
+      <button type="button" class="save-button">저장</button>
+    </section>
+
+    <!-- 6. 이번 주 요약 -->
+    <section>
+      <h2>이번 주</h2>
+      <table class="summary-table">
+        <tbody>
+          <tr><th>월요일</th><td>–</td></tr>
+          <tr><th>화요일</th><td>–</td></tr>
+          <tr><th>수요일</th><td>–</td></tr>
+          <tr><th>목요일</th><td>–</td></tr>
+          <tr><th>금요일</th><td>–</td></tr>
+          <tr><th>토요일</th><td>–</td></tr>
+          <tr><th>일요일</th><td>–</td></tr>
+          <tr class="total-row"><th>주 합계</th><td>–</td></tr>
+          <tr class="total-row"><th>하루 평균</th><td>–</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 7. 이번 달 합계 -->
+    <section>
+      <h2>이번 달 합계</h2>
+      <p class="month-total">–</p>
+    </section>
+
+    <!-- 8. 최근 기록 (7일) -->
+    <section>
+      <h2>최근 기록 (7일)</h2>
+      <p class="empty-message">첫 기록을 넣어 보세요</p>
+    </section>
+  </main>
+
+  <!-- 9. 안내 문구 -->
+  <footer>휴대폰을 바꾸거나 인터넷 기록을 지우면 기록이 사라질 수 있어요.</footer>
+
+  <!-- 화면 안 안내 문구 -->
+  <p class="message" id="message" role="status" hidden></p>
+
+  <script>
+    const STORAGE_KEY = "walkingNotebook.v1";
+    const STORAGE_ERROR = "기록을 저장할 수 없어요. 브라우저 설정을 확인해 주세요.";
+    const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+    const APPS = ["kakao", "kb", "walkstep"];
+
+    // 지금 화면에서 보고 있는 날짜 (YYYY-MM-DD)
+    let selectedKey = toKey(new Date());
+
+    // ---------- 날짜 ----------
+
+    // 휴대폰 현지 시간 기준으로 YYYY-MM-DD 문자열을 만든다 (toISOString은 쓰지 않음)
+    function toKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const d = String(date.getDate()).padStart(2, "0");
+      return y + "-" + m + "-" + d;
+    }
+
+    // YYYY-MM-DD → "12월 18일 (금)"
+    function formatKey(key) {
+      const [y, m, d] = key.split("-").map(Number);
+      const date = new Date(y, m - 1, d);
+      return m + "월 " + d + "일 (" + DAY_NAMES[date.getDay()] + ")";
+    }
+
+    // ---------- 저장 ----------
+
+    function loadData() {
+      try {
+        const text = localStorage.getItem(STORAGE_KEY);
+        if (!text) return {};
+        const data = JSON.parse(text);
+        return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+      } catch (e) {
+        showMessage(STORAGE_ERROR, true);
+        return {};
+      }
+    }
+
+    function saveData(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        return true;
+      } catch (e) {
+        showMessage(STORAGE_ERROR, true);
+        return false;
+      }
+    }
+
+    function getRecord(data, key) {
+      const r = data[key] || {};
+      return {
+        steps: typeof r.steps === "number" ? r.steps : null,
+        kakao: r.kakao === true,
+        kb: r.kb === true,
+        walkstep: r.walkstep === true
+      };
+    }
+
+    // ---------- 안내 문구 ----------
+
+    let messageTimer = null;
+
+    // stay가 true면 사라지지 않고 계속 보인다 (저장 실패 같은 중요한 안내)
+    function showMessage(text, stay) {
+      const box = document.getElementById("message");
+      box.textContent = text;
+      box.hidden = false;
+      clearTimeout(messageTimer);
+      if (!stay) {
+        messageTimer = setTimeout(function () { box.hidden = true; }, 2500);
+      }
+    }
+
+    // 안내 문구를 누르면 닫힌다
+    document.getElementById("message").addEventListener("click", function () {
+      this.hidden = true;
+    });
+
+    // ---------- 화면 그리기 ----------
+
+    function render() {
+      const record = getRecord(loadData(), selectedKey);
+
+      document.getElementById("selected-date").textContent = formatKey(selectedKey);
+
+      document.querySelectorAll(".check-row").forEach(function (row) {
+        row.setAttribute("aria-pressed", record[row.dataset.app] ? "true" : "false");
+      });
+
+      const allDone = APPS.every(function (app) { return record[app]; });
+      document.getElementById("done-message").hidden = !allDone;
+    }
+
+    // ---------- 체크 ----------
+
+    function toggleCheck(app) {
+      const data = loadData();
+      const record = getRecord(data, selectedKey);
+      record[app] = !record[app];
+      data[selectedKey] = record;
+      if (saveData(data)) render();
+    }
+
+    document.querySelectorAll(".check-row").forEach(function (row) {
+      row.addEventListener("click", function () { toggleCheck(row.dataset.app); });
+    });
+
+    // ---------- 날짜가 바뀌었는지 확인 ----------
+
+    // 휴대폰 화면을 다시 켜거나 이 창으로 돌아오면 오늘 날짜를 새로 확인한다
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState !== "visible") return;
+      const todayKey = toKey(new Date());
+      if (todayKey !== selectedKey) {
+        selectedKey = todayKey;
+        render();
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
