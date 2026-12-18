@@ -167,6 +167,42 @@
       font-size: 22px;
     }
 
+    /* 10만 보 확인 */
+    .confirm-box {
+      margin-top: 12px;
+      padding: 16px;
+      border: 3px solid #1b5e20;
+      border-radius: 12px;
+      background: #e8f5e9;
+    }
+
+    .confirm-text {
+      margin: 0 0 12px;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .confirm-buttons {
+      display: flex;
+      gap: 12px;
+    }
+
+    .confirm-buttons button {
+      flex: 1;
+      border: 2px solid #1b5e20;
+    }
+
+    .confirm-yes {
+      background: #1b5e20;
+      color: #ffffff;
+    }
+
+    .confirm-no {
+      background: #ffffff;
+      color: #1b5e20;
+    }
+
     /* 요약 표 */
     .summary-table {
       width: 100%;
@@ -262,7 +298,16 @@
     <section>
       <label for="steps">걸음 수</label>
       <input id="steps" class="steps-input" type="text" inputmode="numeric" placeholder="예: 8000">
-      <button type="button" class="save-button">저장</button>
+      <button type="button" class="save-button" id="save-button">저장</button>
+
+      <!-- 10만 보가 넘을 때 한 번 더 묻기 -->
+      <div class="confirm-box" id="confirm-box" hidden>
+        <p class="confirm-text" id="confirm-text"></p>
+        <div class="confirm-buttons">
+          <button type="button" class="confirm-yes" id="confirm-yes">저장</button>
+          <button type="button" class="confirm-no" id="confirm-no">다시 입력</button>
+        </div>
+      </div>
     </section>
 
     <!-- 6. 이번 주 요약 -->
@@ -307,6 +352,7 @@
     const STORAGE_ERROR = "기록을 저장할 수 없어요. 브라우저 설정을 확인해 주세요.";
     const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
     const APPS = ["kakao", "kb", "walkstep"];
+    const BIG_STEPS = 100000;
 
     // 지금 화면에서 보고 있는 날짜 (YYYY-MM-DD)
     let selectedKey = toKey(new Date());
@@ -326,6 +372,11 @@
       const [y, m, d] = key.split("-").map(Number);
       const date = new Date(y, m - 1, d);
       return m + "월 " + d + "일 (" + DAY_NAMES[date.getDay()] + ")";
+    }
+
+    // 12345 → "12,345보"
+    function formatSteps(steps) {
+      return steps.toLocaleString("ko-KR") + "보";
     }
 
     // ---------- 저장 ----------
@@ -411,6 +462,92 @@
       row.addEventListener("click", function () { toggleCheck(row.dataset.app); });
     });
 
+    // ---------- 걸음 수 입력과 저장 ----------
+
+    const stepsInput = document.getElementById("steps");
+    const confirmBox = document.getElementById("confirm-box");
+
+    // 10만 보 확인을 기다리는 걸음 수
+    let pendingSteps = null;
+
+    // 고른 날짜에 저장된 걸음 수를 입력칸에 채운다
+    function fillStepsInput() {
+      const record = getRecord(loadData(), selectedKey);
+      stepsInput.value = record.steps === null ? "" : String(record.steps);
+    }
+
+    function hideConfirm() {
+      pendingSteps = null;
+      confirmBox.hidden = true;
+    }
+
+    // 걸음 수만 바꿔 저장한다 (체크 상태는 그대로 둔다)
+    function saveSteps(steps) {
+      hideConfirm();
+      const data = loadData();
+      const record = getRecord(data, selectedKey);
+      record.steps = steps;
+      data[selectedKey] = record;
+      if (saveData(data)) {
+        stepsInput.value = String(steps);
+        render();
+        showMessage("저장했어요");
+      }
+    }
+
+    function onSaveClick() {
+      hideConfirm();
+      // 앞뒤 빈칸과 쉼표는 빼고 본다
+      const text = stepsInput.value.trim().replace(/,/g, "");
+
+      if (text === "") {
+        showMessage("걸음 수를 입력해 주세요");
+        stepsInput.focus();
+        return;
+      }
+
+      const steps = Number(text);
+      if (!/^[0-9]+$/.test(text) || !Number.isSafeInteger(steps)) {
+        showMessage("숫자만 입력해 주세요");
+        stepsInput.focus();
+        return;
+      }
+
+      if (steps > BIG_STEPS) {
+        pendingSteps = steps;
+        document.getElementById("confirm-text").textContent =
+          formatSteps(steps) + "가 맞는지 확인해 주세요.";
+        confirmBox.hidden = false;
+        stepsInput.blur();
+        return;
+      }
+
+      saveSteps(steps);
+    }
+
+    document.getElementById("save-button").addEventListener("click", onSaveClick);
+
+    // 키패드의 완료(엔터)를 눌러도 저장
+    stepsInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        onSaveClick();
+      }
+    });
+
+    // 숫자를 고치기 시작하면 10만 보 확인은 닫는다
+    stepsInput.addEventListener("input", hideConfirm);
+
+    document.getElementById("confirm-yes").addEventListener("click", function () {
+      if (pendingSteps !== null) saveSteps(pendingSteps);
+    });
+
+    document.getElementById("confirm-no").addEventListener("click", function () {
+      hideConfirm();
+      stepsInput.value = "";
+      stepsInput.focus();
+    });
+
     // ---------- 날짜가 바뀌었는지 확인 ----------
 
     // 휴대폰 화면을 다시 켜거나 이 창으로 돌아오면 오늘 날짜를 새로 확인한다
@@ -419,10 +556,13 @@
       const todayKey = toKey(new Date());
       if (todayKey !== selectedKey) {
         selectedKey = todayKey;
+        hideConfirm();
+        fillStepsInput();
         render();
       }
     });
 
+    fillStepsInput();
     render();
   </script>
 </body>
